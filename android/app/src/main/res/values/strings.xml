@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">My Methics</string>
+    <string name="title_activity_main">My Methics</string>
+    <string name="package_name">algorithmics.web.id</string>
+    <string name="custom_url_scheme">algorithmics.web.id</string>
+</resources>

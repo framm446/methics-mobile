@@ -1,0 +1,5 @@
+export { default as ArScanView } from './components/ArScanView.vue'
+export { fetchEquipmentByMarker, MarkerNotFoundError, AR_USE_MOCK } from './api'
+export { buildMarker, parseMarker, MARKER_PREFIX } from './markers'
+export { useMarkerScanner } from './useMarkerScanner'
+export type { Equipment, Room, EquipmentSpec, MarkerBounds } from './types'
