@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
-  Box,
   CalendarDays,
   Camera as CameraIcon,
   Check,
@@ -23,7 +22,6 @@ import {
   LockKeyhole,
   LogOut,
   MapPin,
-  QrCode,
   UserRound,
   UsersRound,
   Zap,
@@ -38,7 +36,6 @@ import {
 import { BarcodeFormat, BarcodeScanner } from '@capacitor-mlkit/barcode-scanning'
 import { Capacitor } from '@capacitor/core'
 import { parseCheckInQr } from './checkInQr'
-import { ArScanView } from './features/ar'
 import { isValidStudentNim, normalizeStudentNim } from './studentNim'
 import {
   ApiError,
@@ -84,9 +81,6 @@ const userId = ref('')
 const password = ref('')
 const passwordVisible = ref(false)
 const rememberMe = ref(true)
-const cameraMode = ref<CheckInMode>('qr')
-/** Layar AR info alat (scan marker -> spesifikasi alat + ruangan). Lihat src/features/ar. */
-const equipmentArOpen = ref(false)
 const attendanceFilter = ref<AttendanceFilter>('Semua')
 const selectedDate = ref(campusToday())
 const toastMessage = ref('')
@@ -169,7 +163,6 @@ const profileCropImageStyle = computed(() => {
   }
 })
 const availableCheckInSchedules = computed(() => todaySchedules.value)
-const cameraSchedule = computed(() => nextClass.value ?? availableCheckInSchedules.value[0] ?? null)
 const weekClassCount = computed(() => scheduleItems.value.filter((item) => item.date >= (weekDays.value[0]?.date ?? '') && item.date <= (weekDays.value[6]?.date ?? '')).length)
 const statusIcon = computed(() => {
   if (firstTodaySchedule.value?.status === 'Hadir') return CircleCheck
@@ -617,15 +610,6 @@ async function startQrScan() {
   }
 }
 
-function startFaceCheckIn() {
-  const schedules = availableCheckInSchedules.value
-  if (schedules.length === 0) {
-    showToast('Tidak ada jadwal kuliah hari ini untuk absensi.', 'error')
-    return
-  }
-  requestCheckInSchedule('face', schedules)
-}
-
 function requestCheckInSchedule(mode: CheckInMode, schedules: ScheduleItem[], qr?: ScannedQr) {
   if (schedules.length === 1) {
     void submitCheckIn(mode, schedules[0], qr)
@@ -891,30 +875,17 @@ onMounted(async () => {
     </template>
 
     <section v-else class="camera-page">
-      <div class="camera-topbar"><button class="camera-back" aria-label="Kembali" @click="navigate('home')"><ArrowLeft :size="20" /></button><strong>{{ cameraMode === 'qr' ? 'Scan QR' : 'Mode AR' }}</strong><button class="camera-back" aria-label="Lampu kilat" @click="showToast('Lampu kilat tersedia saat pemindai QR aktif.')"><Zap :size="19" /></button></div>
+      <div class="camera-topbar"><button class="camera-back" aria-label="Kembali" @click="navigate('home')"><ArrowLeft :size="20" /></button><strong>Scan QR</strong><button class="camera-back" aria-label="Lampu kilat" @click="showToast('Lampu kilat tersedia saat pemindai QR aktif.')"><Zap :size="19" /></button></div>
       <div class="camera-visual">
         <div class="scan-panel"></div>
         <div class="scan-frame"><i></i><i></i><i></i><i></i><span></span></div>
-        <article v-if="cameraMode === 'face' && cameraSchedule" class="ar-card">
-          <div class="ar-card-title"><strong>Ruang {{ cameraSchedule.room }}</strong><span class="pill gold-pill">Kelasmu</span></div>
-          <strong class="ar-subject">{{ cameraSchedule.courseName }}</strong>
-          <small>{{ cameraSchedule.startTime }}–{{ cameraSchedule.endTime }} · {{ cameraSchedule.lecturer }}</small>
-          <div class="ar-countdown"><Clock3 :size="13" />{{ cameraSchedule.status === 'Berikutnya' ? nextClassCountdown(cameraSchedule) : 'Kamu belum absen' }}</div>
-          <span class="ar-pointer"></span>
-        </article>
       </div>
-      <div v-if="cameraMode === 'qr'" class="camera-instructions"><h2>Arahkan ke kode QR</h2><p>QR kelas akan divalidasi oleh server. Setelah itu, ambil tiga foto untuk verifikasi wajah.</p></div>
-      <div v-else class="ar-status"><span></span>Pemindai wajah · Aktif · {{ cameraSchedule?.deviceId || 'ID perangkat' }}</div>
+      <div class="camera-instructions"><h2>Arahkan ke kode QR</h2><p>QR kelas akan divalidasi oleh server. Setelah itu, ambil tiga foto untuk verifikasi wajah.</p></div>
       <div class="camera-controls">
-        <div class="mode-switch"><button :class="{ active: cameraMode === 'qr' }" :disabled="isCheckingIn" @click="cameraMode = 'qr'"><QrCode :size="15" />Scan QR</button><button :class="{ active: cameraMode === 'face' }" :disabled="isCheckingIn" @click="cameraMode = 'face'"><Box :size="15" />AR</button></div>
-        <button v-if="cameraMode === 'qr'" class="scan-action" :disabled="isCheckingIn" @click="startQrScan"><CameraIcon :size="17" /> Mulai scan QR</button>
-        <button v-else class="scan-action" :disabled="isCheckingIn" @click="startFaceCheckIn"><CameraIcon :size="17" />{{ isCheckingIn ? 'Memproses...' : 'Mulai verifikasi wajah' }}</button>
-        <button v-if="cameraMode === 'face'" class="scan-action ar-equipment-action" :disabled="isCheckingIn" @click="equipmentArOpen = true"><Box :size="17" />Scan marker alat</button>
+        <button class="scan-action" :disabled="isCheckingIn" @click="startQrScan"><CameraIcon :size="17" /> Mulai scan QR</button>
         <p>Kamera hanya aktif saat pemindaian atau pengambilan foto.</p>
       </div>
     </section>
-
-    <ArScanView v-if="equipmentArOpen" :access-token="session?.accessToken" @close="equipmentArOpen = false" />
 
     <nav v-if="activeScreen !== 'camera'" class="bottom-nav" aria-label="Navigasi utama">
       <button v-for="item in navItems.slice(0, 2)" :key="item.id" :class="{ active: activeScreen === item.id }" @click="navigate(item.id)"><span><component :is="item.icon" :size="19" /></span><small>{{ item.label }}</small></button>

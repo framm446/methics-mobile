@@ -264,7 +264,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid #d9b866; outline-
 .mode-switch button.active { background: var(--gold); color: var(--green); }
 .camera-controls p { margin: 0; color: #b5c0ba; font-size: 12px; text-align: center; }
 .scan-action { display: flex; align-items: center; gap: 8px; border: 0; padding: 8px 15px; border-radius: 999px; background: var(--green-2); color: white; font-size: 12px; font-weight: 600; }
-.ar-equipment-action { border: 1px solid var(--gold); background: rgba(0,0,0,.35); color: var(--gold); }
 .ar-card { position: absolute; z-index: 2; top: 0; left: 50%; width: min(82%, 310px); padding: 16px; transform: translateX(-50%); border: 1px solid rgba(217,184,102,.6); border-radius: 21px; background: #0c362a; box-shadow: 0 15px 35px rgba(0,0,0,.2); }
 .ar-card-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-family: 'Manrope', sans-serif; font-size: 16px; }
 .ar-subject { display: block; margin-top: 9px; color: #f0d58f; font-size: 14px; }
