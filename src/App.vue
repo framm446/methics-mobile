@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import {
   AlertCircle,
   ArrowLeft,
@@ -360,6 +360,17 @@ function navigate(screen: Screen) {
   if (screen === 'attendance') void refreshAttendance()
 }
 
+/** Tombol "Coba lagi" di banner error: muat ulang semua data, banner hilang bila berhasil. */
+async function retryLoadData() {
+  if (!session.value || loadingData.value) return
+  await loadMobileData(session.value.accessToken)
+}
+
+/** Saat jaringan kembali, muat ulang otomatis bila sebelumnya gagal. */
+function handleOnline() {
+  if (dataLoadError.value) void retryLoadData()
+}
+
 async function refreshHome() {
   if (!session.value) return
   try {
@@ -691,7 +702,10 @@ async function copyNim() {
   }
 }
 
+onBeforeUnmount(() => window.removeEventListener('online', handleOnline))
+
 onMounted(async () => {
+  window.addEventListener('online', handleOnline)
   localStorage.removeItem('methics-session')
   try {
     const savedSession = await readStoredSession()
@@ -773,7 +787,7 @@ onMounted(async () => {
         </div>
       </header>
       <section class="content home-content">
-        <div v-if="dataLoadError" class="card error-banner"><AlertCircle :size="18" /><span>{{ dataLoadError }}</span><button aria-label="Muat ulang" @click="refreshHome">Coba lagi</button></div>
+        <div v-if="dataLoadError" class="card error-banner"><AlertCircle :size="18" /><span>{{ dataLoadError }}</span><button aria-label="Muat ulang" :disabled="loadingData" @click="retryLoadData">{{ loadingData ? 'Memuat...' : 'Coba lagi' }}</button></div>
         <div v-if="loadingData" class="empty-state">Memuat data dari server...</div>
         <article v-else-if="firstTodaySchedule" class="card status-card">
           <div :class="['status-icon', `${statusClass}-icon`]"><component :is="statusIcon" :size="21" /></div>
