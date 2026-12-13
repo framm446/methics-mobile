@@ -211,7 +211,7 @@ async function requestJson(
       throw new ApiError('Permintaan ke server melewati batas waktu. Coba lagi.', 0, 'timeout')
     }
     if (error instanceof TypeError) {
-      throw new ApiError('Tidak dapat terhubung ke server. Periksa jaringan dan konfigurasi CORS backend.', 0, 'network_error')
+      throw new ApiError('Tidak dapat terhubung ke server. Periksa koneksi jaringan .', 0, 'network_error')
     }
     throw error
   } finally {
